@@ -758,7 +758,7 @@ const TodayPage = () => {
                           onSkipped={handleSkipped}
                           onOpenListing={registerPending}
                           onClickRecorded={handleClickRecorded}
-                          aiSection={<JobChatSection matchId={entry._id} />}
+                          aiSection={<JobChatSection matchId={entry._id} stickyComposer />}
                         />
                       </motion.div>
                     ))}

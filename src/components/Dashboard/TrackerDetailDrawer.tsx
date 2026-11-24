@@ -92,16 +92,16 @@ export const TrackerDetailDrawer = ({
   const scrapedDate = formatDate(job?.job?.scrapedDate);
 
   return (
-    <Drawer placement="right" size={drawerSize} isOpen={isOpen} onClose={onClose}>
+    <Drawer allowPinchZoom placement="right" size={drawerSize} isOpen={isOpen} onClose={onClose}>
       <DrawerOverlay />
       <DrawerContent>
         <DrawerCloseButton />
-        <DrawerHeader pr={12}>
-          <VStack align="start" spacing={1}>
-            <Text fontWeight="bold" fontSize="lg" lineHeight="short">
+        <DrawerHeader pr={12} minW={0} maxW="100%">
+          <VStack align="start" spacing={1} minW={0} maxW="100%">
+            <Text fontWeight="bold" fontSize="lg" lineHeight="short" overflowWrap="anywhere" wordBreak="break-word" minW={0} maxW="100%">
               {title}
               {company && (
-                <Text as="span" fontWeight="normal" color="text.secondary">
+                <Text as="span" fontWeight="normal" color="text.secondary" overflowWrap="anywhere" wordBreak="break-word">
                   {" @ "}{company}
                 </Text>
               )}
@@ -118,6 +118,8 @@ export const TrackerDetailDrawer = ({
                 display="inline-flex"
                 alignItems="center"
                 gap={1}
+                maxW="100%"
+                overflowWrap="anywhere"
               >
                 Open listing <FiExternalLink size={12} />
               </Link>
@@ -126,7 +128,7 @@ export const TrackerDetailDrawer = ({
         </DrawerHeader>
 
         <DrawerBody>
-          <VStack align="stretch" spacing={5} pb={8}>
+          <VStack align="stretch" spacing={5} pb={8} minW={0}>
             {/* STATUS */}
             <Box>
               <Text fontWeight="semibold" fontSize="sm" mb={2} color="text.secondary">
@@ -177,13 +179,13 @@ export const TrackerDetailDrawer = ({
                   <Text fontWeight="semibold" fontSize="sm" mb={3} color="text.secondary">
                     Match
                   </Text>
-                  <HStack align="start" spacing={4}>
+                  <HStack align="start" spacing={4} minW={0}>
                     <MatchScoreRing
                       score={job.matchScore}
                       verdict={job.verdict ?? "No match"}
                     />
                     {job.reasoning && (
-                      <Text fontSize="sm" color="text.secondary" flex={1}>
+                      <Text fontSize="sm" color="text.secondary" flex={1} minW={0} overflowWrap="anywhere">
                         {job.reasoning}
                       </Text>
                     )}
@@ -200,8 +202,10 @@ export const TrackerDetailDrawer = ({
               </Text>
               {job?.job?.description ? (
                 <Box
-                  maxH="300px"
-                  overflowY="auto"
+                  data-testid="tracker-description-box"
+                  maxH={{ base: "none", md: "300px" }}
+                  overflowY={{ base: "visible", md: "auto" }}
+                  overflowWrap="anywhere"
                   fontSize="sm"
                   color="text.secondary"
                   whiteSpace="pre-wrap"

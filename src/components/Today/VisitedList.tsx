@@ -211,6 +211,7 @@ export const VisitedList = ({
       ))}
 
       <Modal
+        allowPinchZoom
         isOpen={skipTarget !== null}
         onClose={closeSkipModal}
         size={{ base: "full", sm: "md" }}

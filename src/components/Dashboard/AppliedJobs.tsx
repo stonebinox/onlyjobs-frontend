@@ -267,6 +267,7 @@ export const AppliedJobs = ({
       </StyledSkeleton>
 
       <Modal
+        allowPinchZoom
         isOpen={isOpen}
         onClose={handleModalClose}
         size={{ base: "full", sm: "md" }}

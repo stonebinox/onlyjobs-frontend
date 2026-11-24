@@ -61,7 +61,7 @@ const EditSummaryModal: React.FC<EditSummaryModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg">
+    <Modal allowPinchZoom isOpen={isOpen} onClose={onClose} size="lg">
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>Edit Resume Summary</ModalHeader>

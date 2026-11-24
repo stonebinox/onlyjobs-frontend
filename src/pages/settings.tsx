@@ -863,7 +863,7 @@ const SettingsPage = () => {
       </VStack>
 
       {/* Delete Account Confirmation Modal */}
-      <Modal isOpen={isDeleteOpen} onClose={onDeleteClose}>
+      <Modal allowPinchZoom isOpen={isDeleteOpen} onClose={onDeleteClose}>
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>Confirm Account Deletion</ModalHeader>
@@ -886,7 +886,7 @@ const SettingsPage = () => {
       </Modal>
 
       {/* Factory Reset Confirmation Modal */}
-      <Modal isOpen={isResetOpen} onClose={onResetClose}>
+      <Modal allowPinchZoom isOpen={isResetOpen} onClose={onResetClose}>
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>Confirm Factory Reset</ModalHeader>
@@ -909,7 +909,7 @@ const SettingsPage = () => {
       </Modal>
 
       {/* Matching toggle confirmation */}
-      <Modal isOpen={isMatchingConfirmOpen} onClose={onMatchingConfirmClose}>
+      <Modal allowPinchZoom isOpen={isMatchingConfirmOpen} onClose={onMatchingConfirmClose}>
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>
@@ -954,7 +954,7 @@ const SettingsPage = () => {
       </Modal>
 
       {/* Change Email Modal */}
-      <Modal isOpen={isEmailChangeOpen} onClose={onEmailChangeClose}>
+      <Modal allowPinchZoom isOpen={isEmailChangeOpen} onClose={onEmailChangeClose}>
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>Change Email</ModalHeader>

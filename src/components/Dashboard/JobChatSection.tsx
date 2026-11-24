@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { FiSend, FiX } from "react-icons/fi";
 
 import { createApiClient } from "@/lib/apiClient";
+import { scrollToItemStart } from "@/utils/scrollToItemStart";
 
 interface Message {
   role: "user" | "assistant";
@@ -38,6 +39,8 @@ function renderMarkdown(text: string): string {
 
 interface JobChatSectionProps {
   matchId: string;
+  /** Pin the input row to the bottom of the enclosing drawer scroll area (phones). */
+  stickyComposer?: boolean;
 }
 
 const isAuthError = (msg: string): boolean => {
@@ -46,7 +49,7 @@ const isAuthError = (msg: string): boolean => {
 };
 const SESSION_EXPIRED_MSG = "Your session has expired. Please log in again.";
 
-export const JobChatSection = ({ matchId }: JobChatSectionProps) => {
+export const JobChatSection = ({ matchId, stickyComposer = false }: JobChatSectionProps) => {
   const { createOrGetJobConversation, sendChatMessage } = createApiClient();
 
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -58,7 +61,8 @@ export const JobChatSection = ({ matchId }: JobChatSectionProps) => {
   const [sendError, setSendError] = useState<string | null>(null);
   const [failedMessage, setFailedMessage] = useState<string | null>(null);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastMessageRef = useRef<HTMLDivElement>(null);
+  const prevMessageCountRef = useRef(0);
 
   const loadConversation = async () => {
     setIsLoading(true);
@@ -71,7 +75,9 @@ export const JobChatSection = ({ matchId }: JobChatSectionProps) => {
         return;
       }
       setConversationId(data.conversationId);
-      setMessages(Array.isArray(data.messages) ? data.messages : []);
+      const loaded = Array.isArray(data.messages) ? data.messages : [];
+      prevMessageCountRef.current = loaded.length;
+      setMessages(loaded);
     } catch (err) {
       const errMsg = (err as Error).message || "Failed to load conversation.";
       setLoadError(isAuthError(errMsg) ? SESSION_EXPIRED_MSG : errMsg);
@@ -86,10 +92,14 @@ export const JobChatSection = ({ matchId }: JobChatSectionProps) => {
   }, [matchId]);
 
   useEffect(() => {
-    if (messagesEndRef.current && typeof messagesEndRef.current.scrollIntoView === "function") {
-      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [messages, isSending]);
+    // Only react to a NEW message (not the initial load): bring the START of
+    // the newest message into view by scrolling the enclosing scroller.
+    const grew = messages.length > prevMessageCountRef.current;
+    prevMessageCountRef.current = messages.length;
+    if (!grew) return;
+    const frame = requestAnimationFrame(() => scrollToItemStart(lastMessageRef.current));
+    return () => cancelAnimationFrame(frame);
+  }, [messages]);
 
   const handleSend = async (text?: string) => {
     const msg = (text ?? input).trim();
@@ -153,8 +163,9 @@ export const JobChatSection = ({ matchId }: JobChatSectionProps) => {
           <VStack align="stretch" spacing={2}>
             {/* Message list */}
             <Box
-              maxH="320px"
-              overflowY="auto"
+              data-testid="job-chat-messages"
+              maxH={{ base: "none", md: "320px" }}
+              overflowY={{ base: "visible", md: "auto" }}
               display="flex"
               flexDirection="column"
               gap={2}
@@ -167,6 +178,9 @@ export const JobChatSection = ({ matchId }: JobChatSectionProps) => {
               {messages.map((msg, i) => (
                 <Box
                   key={i}
+                  ref={i === messages.length - 1 ? lastMessageRef : undefined}
+                  minW={0}
+                  overflowWrap="anywhere"
                   alignSelf={msg.role === "user" ? "flex-end" : "flex-start"}
                   maxW="85%"
                   bg={msg.role === "user" ? "primary.500" : "gray.100"}
@@ -176,13 +190,14 @@ export const JobChatSection = ({ matchId }: JobChatSectionProps) => {
                   py={2}
                 >
                   {msg.role === "user" ? (
-                    <Text fontSize="sm" whiteSpace="pre-wrap">
+                    <Text fontSize="sm" whiteSpace="pre-wrap" overflowWrap="anywhere">
                       {msg.content}
                     </Text>
                   ) : (
                     <Box
                       fontSize="sm"
                       whiteSpace="pre-wrap"
+                      overflowWrap="anywhere"
                       dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.content) }}
                       sx={{ strong: { fontWeight: "bold" }, li: { ml: 4 } }}
                     />
@@ -231,12 +246,30 @@ export const JobChatSection = ({ matchId }: JobChatSectionProps) => {
                 </Alert>
               )}
 
-              <div ref={messagesEndRef} />
             </Box>
 
             {/* Input */}
-            <HStack spacing={2}>
+            <HStack
+              data-testid="job-chat-composer"
+              spacing={2}
+              {...(stickyComposer
+                ? {
+                    position: { base: "sticky", lg: "static" },
+                    bottom: 0,
+                    zIndex: 1,
+                    bg: "white",
+                    borderTop: { base: "1px solid", lg: "none" },
+                    borderColor: "gray.200",
+                    mx: { base: -6, lg: 0 },
+                    px: { base: 6, lg: 0 },
+                    pt: { base: 3, lg: 0 },
+                    pb: { base: 4, lg: 0 },
+                  }
+                : {})}
+            >
               <Input
+                flex={1}
+                minW={0}
                 placeholder="Type a message…"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -254,6 +287,7 @@ export const JobChatSection = ({ matchId }: JobChatSectionProps) => {
                 aria-label="Send message"
                 icon={<FiSend />}
                 size="sm"
+                flexShrink={0}
                 onClick={() => handleSend()}
                 isDisabled={!input.trim() || isSending}
                 bg="primary.500"

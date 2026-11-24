@@ -50,6 +50,7 @@ export const FollowUpWizardModal = ({
 }: FollowUpWizardModalProps) => {
   return (
     <Modal
+      allowPinchZoom
       isOpen={isOpen}
       onClose={onClose}
       size={{ base: "full", sm: "md" }}

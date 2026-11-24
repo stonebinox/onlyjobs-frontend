@@ -466,6 +466,7 @@ const JobListing = ({
 
       {/* Skip Reason Modal */}
       <Modal
+        allowPinchZoom
         isOpen={isReasonModalOpen}
         onClose={handleModalClose}
         size={{ base: "full", sm: "md" }}

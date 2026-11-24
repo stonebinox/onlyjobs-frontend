@@ -81,7 +81,7 @@ const AddArrayItemModal: React.FC<AddArrayItemModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} size="lg">
+    <Modal allowPinchZoom isOpen={isOpen} onClose={handleClose} size="lg">
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>Add {fieldLabel}</ModalHeader>

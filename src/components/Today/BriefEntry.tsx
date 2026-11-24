@@ -232,6 +232,7 @@ export const BriefEntry = ({ entry, onSkipped, onOpenListing, onClickRecorded, a
 
       {/* Skip Reason Modal — same contract as JobListing for preference learning */}
       <Modal
+        allowPinchZoom
         isOpen={isSkipModalOpen}
         onClose={handleSkipModalClose}
         size={{ base: "full", sm: "md" }}
@@ -303,20 +304,28 @@ export const BriefEntry = ({ entry, onSkipped, onOpenListing, onClickRecorded, a
       </Modal>
 
       {/* Details Drawer — source + full description + debug info */}
-      <Drawer isOpen={isDetailsOpen} onClose={closeDetails} placement="right" size="md">
+      <Drawer allowPinchZoom isOpen={isDetailsOpen} onClose={closeDetails} placement="right"
+        size={{ base: "full", md: "md" }}
+      >
         <DrawerOverlay />
         <DrawerContent>
           <DrawerCloseButton />
           <DrawerHeader borderBottomWidth="1px">
-            <Text noOfLines={2} fontFamily="heading">
+            <Text noOfLines={2} fontFamily="heading" overflowWrap="anywhere">
               {title}
             </Text>
-            <Text fontSize="sm" fontWeight="normal" color="text.secondary" mt={1}>
+            <Text
+              fontSize="sm"
+              fontWeight="normal"
+              color="text.secondary"
+              mt={1}
+              overflowWrap="anywhere"
+            >
               {company}
             </Text>
           </DrawerHeader>
           <DrawerBody overflowY="auto">
-            <VStack align="start" spacing={5} pt={2} pb={6}>
+            <VStack align="start" spacing={5} pt={2} pb={6} minW={0} width="100%">
               <HStack spacing={6} flexWrap="wrap">
                 <Box>
                   <Text
@@ -378,8 +387,7 @@ export const BriefEntry = ({ entry, onSkipped, onOpenListing, onClickRecorded, a
                   fontSize="sm"
                   color="text.secondary"
                   lineHeight="tall"
-                  overflowWrap="break-word"
-                  wordBreak="break-word"
+                  overflowWrap="anywhere"
                 >
                   {description.split("\n").map((line, i) => (
                     <Fragment key={i}>
@@ -416,7 +424,7 @@ export const BriefEntry = ({ entry, onSkipped, onOpenListing, onClickRecorded, a
                   <Text wordBreak="break-all">match_id: {matchId}</Text>
                   <Text wordBreak="break-all">job_id: {jobId}</Text>
                   <Text wordBreak="break-all">url: {url}</Text>
-                  <Text>scraped: {scrapedDate ?? "—"}</Text>
+                  <Text overflowWrap="anywhere">scraped: {scrapedDate ?? "—"}</Text>
                   <Text>posted_raw: {postedDate ?? "—"}</Text>
                   <Text>match_at: {matchCreatedAt}</Text>
                 </Box>

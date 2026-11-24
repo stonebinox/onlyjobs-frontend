@@ -199,6 +199,7 @@ export const ApplicationStatusBanner = ({
 
       {/* Reason Picker Modal */}
       <Modal
+        allowPinchZoom
         isOpen={isReasonModalOpen}
         onClose={handleModalClose}
         size={{ base: "full", sm: "md" }}

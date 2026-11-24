@@ -33,15 +33,15 @@ export const JobQuestionsDrawer = ({
 }: JobQuestionsDrawerProps) => {
   const drawerSize = useBreakpointValue({ base: "full", md: "xl" }) as "full" | "xl";
   return (
-    <Drawer placement="right" size={drawerSize} isOpen={isOpen} onClose={onClose}>
+    <Drawer allowPinchZoom placement="right" size={drawerSize} isOpen={isOpen} onClose={onClose}>
       <DrawerOverlay />
       <DrawerContent>
         <DrawerCloseButton />
-        <DrawerHeader pr={12}>
+        <DrawerHeader pr={12} minW={0} overflowWrap="anywhere">
           {jobResult?.job?.title} at {jobResult?.job?.company}
         </DrawerHeader>
         <DrawerBody>
-          <VStack align="stretch" spacing={6} pt={6}>
+          <VStack align="stretch" spacing={6} pt={6} minW={0}>
             <ApplicationStatusBanner
               jobResult={jobResult}
               onStatusUpdate={onStatusUpdate}

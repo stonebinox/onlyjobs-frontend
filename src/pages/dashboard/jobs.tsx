@@ -146,7 +146,7 @@ const JobsPage = () => {
         </VStack>
 
         {/* Add Job Modal */}
-        <Modal isOpen={isOpen} onClose={onClose} size="lg">
+        <Modal allowPinchZoom isOpen={isOpen} onClose={onClose} size="lg">
           <ModalOverlay />
           <ModalContent>
             <ModalHeader>Add New Job</ModalHeader>

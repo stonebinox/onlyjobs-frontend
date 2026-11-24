@@ -571,6 +571,7 @@ const WalletPage = () => {
 
       {/* Success Modal */}
       <Modal
+        allowPinchZoom
         isOpen={isSuccessModalOpen}
         onClose={onSuccessModalClose}
         isCentered
@@ -596,7 +597,7 @@ const WalletPage = () => {
       </Modal>
 
       {/* Error Modal */}
-      <Modal isOpen={isErrorModalOpen} onClose={onErrorModalClose} isCentered>
+      <Modal allowPinchZoom isOpen={isErrorModalOpen} onClose={onErrorModalClose} isCentered>
         <ModalOverlay />
         <ModalContent>
           <ModalHeader color="red.500">Error</ModalHeader>

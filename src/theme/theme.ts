@@ -286,7 +286,14 @@ const theme = extendTheme({
         },
       },
     },
+    // Inputs must compute to >= 16px at every breakpoint, otherwise iOS Safari
+    // zooms the page on focus. Chakra size variants (xs/sm = 12/14px) set the
+    // size CSS variable, so override it there rather than per call site.
     Input: {
+      sizes: {
+        xs: { field: { "--input-font-size": "1rem", fontSize: "1rem" } },
+        sm: { field: { "--input-font-size": "1rem", fontSize: "1rem" } },
+      },
       variants: {
         outline: {
           field: {
@@ -301,6 +308,10 @@ const theme = extendTheme({
       },
     },
     Textarea: {
+      sizes: {
+        xs: { fontSize: "1rem" },
+        sm: { fontSize: "1rem" },
+      },
       variants: {
         outline: {
           borderRadius: "xl",
@@ -310,6 +321,12 @@ const theme = extendTheme({
             boxShadow: "0 0 0 3px rgba(29, 78, 137, 0.1)",
           },
         },
+      },
+    },
+    Select: {
+      sizes: {
+        xs: { field: { fontSize: "1rem" } },
+        sm: { field: { fontSize: "1rem" } },
       },
     },
     Modal: {

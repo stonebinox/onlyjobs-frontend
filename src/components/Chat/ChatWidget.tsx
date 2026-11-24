@@ -221,6 +221,7 @@ export default function ChatWidget() {
       )}
 
       <Drawer
+        allowPinchZoom
         isOpen={isOpen}
         placement="right"
         onClose={handleClose}

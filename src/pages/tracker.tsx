@@ -550,7 +550,7 @@ const TrackerPage = () => {
           onClose={() => setIsDetailOpen(false)}
           job={detailJob}
           onSetOutcome={handleSetOutcome}
-          aiSection={detailJob ? <JobChatSection matchId={detailJob._id} /> : null}
+          aiSection={detailJob ? <JobChatSection matchId={detailJob._id} stickyComposer /> : null}
         />
 
         {/* Follow-up wizard — rendered outside the loading conditional so it can

@@ -6,6 +6,7 @@ import {
   AccordionPanel,
   Box,
   Button,
+  Flex,
   Heading,
   HStack,
   IconButton,
@@ -19,9 +20,10 @@ import {
 } from "@chakra-ui/react";
 import { MdAutoAwesome, MdRefresh } from "react-icons/md";
 import { FaCopy } from "react-icons/fa";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 import { createApiClient } from "@/lib/apiClient";
+import { scrollToItemStart } from "@/utils/scrollToItemStart";
 
 interface GenerateAnswerProps {
   jobResultId?: string;
@@ -47,6 +49,17 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
   const [showCustomInstructions, setShowCustomInstructions] =
     useState<boolean>(false);
   const { createAnswer, getMatchQnAHistory } = createApiClient();
+  const answerRef = useRef<HTMLDivElement>(null);
+  const pendingScrollRef = useRef<boolean>(false);
+
+  // After a new/regenerated answer has rendered (and the loading skeleton is
+  // gone), bring the START of the answer into view inside the drawer body.
+  useEffect(() => {
+    if (!pendingScrollRef.current || loading || regenerating || !generatedAnswer) return;
+    pendingScrollRef.current = false;
+    const frame = requestAnimationFrame(() => scrollToItemStart(answerRef.current));
+    return () => cancelAnimationFrame(frame);
+  }, [generatedAnswer, loading, regenerating]);
 
   // Reset state when jobResultId changes to avoid cross-job leakage
   useEffect(() => {
@@ -99,6 +112,7 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
       const response = await createAnswer(questionText, jobResultId, instructions);
 
       if (response?.success && response?.answer) {
+        pendingScrollRef.current = true;
         setGeneratedAnswer(response.answer);
         setCurrentQuestion(questionText);
         setQuestion("");
@@ -128,6 +142,7 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
       );
 
       if (response?.success && response?.answer) {
+        pendingScrollRef.current = true;
         setGeneratedAnswer(response.answer);
         await refreshHistory();
       } else {
@@ -164,7 +179,11 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
           <Text fontWeight="semibold" fontSize="sm" color="gray.600" mb={3}>
             Previous Q&A ({qnaHistory.length})
           </Text>
-          <Box maxH="400px" overflowY="auto">
+          <Box
+            data-testid="qa-history-box"
+            maxH={{ base: "none", md: "400px" }}
+            overflowY={{ base: "visible", md: "auto" }}
+          >
             <Accordion allowMultiple defaultIndex={[]}>
               {qnaHistory.map((item) => (
                 <AccordionItem
@@ -183,6 +202,7 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
                           color="gray.700"
                           fontStyle="italic"
                           noOfLines={1}
+                          overflowWrap="anywhere"
                         >
                           {item.question}
                         </Text>
@@ -203,7 +223,12 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
                         >
                           Question:
                         </Text>
-                        <Text fontSize="xs" color="gray.700" fontStyle="italic">
+                        <Text
+                          fontSize="xs"
+                          color="gray.700"
+                          fontStyle="italic"
+                          overflowWrap="anywhere"
+                        >
                           {item.question}
                         </Text>
                       </Box>
@@ -223,6 +248,7 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
                           color="gray.800"
                           whiteSpace="pre-wrap"
                           lineHeight="1.5"
+                          overflowWrap="anywhere"
                         >
                           {item.answer}
                         </Text>
@@ -236,14 +262,37 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
         </Box>
       )}
 
-      <VStack width="100%" alignItems="flex-start" gap={2}>
-        <HStack gap={4} width="100%">
+      {/* Composer: sticky at the bottom of the drawer scroll below lg so the
+          Generate button is never below the fold on a phone. */}
+      <Box
+        data-testid="generate-composer"
+        alignSelf="stretch"
+        width={{ base: "auto", lg: "100%" }}
+        position={{ base: "sticky", lg: "static" }}
+        bottom={0}
+        zIndex={1}
+        bg="white"
+        borderTop={{ base: "1px solid", lg: "none" }}
+        borderColor="gray.200"
+        mx={{ base: -6, lg: 0 }}
+        px={{ base: 6, lg: 0 }}
+        pt={{ base: 3, lg: 0 }}
+        pb={{ base: 4, lg: 0 }}
+      >
+        <Flex
+          direction={{ base: "column", lg: "row" }}
+          gap={{ base: 3, lg: 4 }}
+          width="100%"
+          align={{ base: "stretch", lg: "center" }}
+        >
           <Input
             type="text"
             placeholder="Paste your question here"
             onChange={(e) => setQuestion(e.target.value)}
             isDisabled={loading}
             value={question}
+            flex={{ lg: 1 }}
+            minW={0}
           />
           <Button
             variant="outline"
@@ -254,10 +303,15 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
             loadingText="Generating..."
             size="md"
             isDisabled={loading}
+            flexShrink={0}
+            width={{ base: "100%", lg: "auto" }}
           >
             Generate
           </Button>
-        </HStack>
+        </Flex>
+      </Box>
+
+      <VStack width="100%" alignItems="flex-start" gap={2}>
         <Button
           variant="link"
           size="xs"
@@ -290,6 +344,8 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
             alignItems="flex-start"
             spacing={3}
             position="relative"
+            ref={answerRef}
+            scrollMarginTop={3}
           >
             {currentQuestion && (
               <Box width="100%">
@@ -303,7 +359,12 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
                 >
                   Question:
                 </Text>
-                <Text fontSize="sm" color="gray.700" fontStyle="italic">
+                <Text
+                  fontSize="sm"
+                  color="gray.700"
+                  fontStyle="italic"
+                  overflowWrap="anywhere"
+                >
                   {currentQuestion}
                 </Text>
               </Box>
@@ -328,6 +389,7 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
                 fontSize="sm"
                 color="gray.800"
                 lineHeight="1.6"
+                overflowWrap="anywhere"
               >
                 {generatedAnswer}
               </Text>

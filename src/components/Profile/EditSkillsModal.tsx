@@ -200,7 +200,7 @@ const EditSkillsModal: React.FC<EditSkillsModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg">
+    <Modal allowPinchZoom isOpen={isOpen} onClose={onClose} size="lg">
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>Edit Skills</ModalHeader>

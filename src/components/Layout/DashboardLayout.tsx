@@ -27,6 +27,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         display={{ base: "none", md: "block" }}
       />
       <Drawer
+        allowPinchZoom
         isOpen={isOpen}
         placement="left"
         onClose={onClose}

@@ -332,7 +332,13 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
   }, [isOpen]);
 
   return (
-    <Drawer placement="right" size="xl" isOpen={isOpen} onClose={handleClose}>
+    <Drawer
+      allowPinchZoom
+      placement="right"
+      size={{ base: "full", md: "xl" }}
+      isOpen={isOpen}
+      onClose={handleClose}
+    >
       <DrawerOverlay bg="blackAlpha.600" backdropFilter="blur(4px)" />
       <DrawerContent borderLeftRadius="2xl">
         <DrawerCloseButton />

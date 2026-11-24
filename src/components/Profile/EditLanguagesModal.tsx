@@ -97,7 +97,7 @@ const EditLanguagesModal: React.FC<EditLanguagesModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg">
+    <Modal allowPinchZoom isOpen={isOpen} onClose={onClose} size="lg">
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>Edit Languages</ModalHeader>

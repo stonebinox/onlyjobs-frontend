@@ -78,7 +78,7 @@ const EditPersonalInfoModal: React.FC<EditPersonalInfoModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg">
+    <Modal allowPinchZoom isOpen={isOpen} onClose={onClose} size="lg">
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>Edit Personal Information</ModalHeader>

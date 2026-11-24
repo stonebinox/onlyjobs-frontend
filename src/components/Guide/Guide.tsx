@@ -318,7 +318,7 @@ const Guide: React.FC<GuideProps> = ({
       />
 
       {showWelcomeModal && (
-        <Modal isOpen={showWelcomeModal} onClose={handleSkipGuide} size="md">
+        <Modal allowPinchZoom isOpen={showWelcomeModal} onClose={handleSkipGuide} size="md">
           <ModalOverlay />
           <ModalContent bg={bgColor} color={textColor}>
             <ModalHeader>{modalTitle}</ModalHeader>

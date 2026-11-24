@@ -1049,6 +1049,7 @@ const ProfilePage = () => {
 
       {/* Delete Confirmation Modal */}
       <Modal
+        allowPinchZoom
         isOpen={deleteConfirmModal.isOpen}
         onClose={deleteConfirmModal.onClose}
       >
