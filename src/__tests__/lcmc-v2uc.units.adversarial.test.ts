@@ -57,7 +57,7 @@ describe("U1 filterMatches", () => {
 });
 
 describe("U2 resolveMinScore", () => {
-  it("defaults undefined to 30", () => expect(resolveMinScore(undefined)).toBe(30));
+  it("defaults undefined to 60", () => expect(resolveMinScore(undefined)).toBe(60));
   it("keeps 0 as 0 (falsy-zero)", () => expect(resolveMinScore(0)).toBe(0));
   it("keeps other values", () => {
     expect(resolveMinScore(45)).toBe(45);

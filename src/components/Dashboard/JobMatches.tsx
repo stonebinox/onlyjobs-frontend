@@ -10,6 +10,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { useEffect, useRef, useState } from "react";
+import { DEFAULT_MIN_SCORE } from "@/config/matching";
 import styled from "styled-components";
 
 import JobListing from "./JobListing";
@@ -42,9 +43,9 @@ export const JobMatches = ({
   initialMinScore,
   onMinScoreChange,
 }: JobMatchesProps) => {
-  const [minScore, setMinScore] = useState<number>(initialMinScore ?? 30);
+  const [minScore, setMinScore] = useState<number>(initialMinScore ?? DEFAULT_MIN_SCORE);
   const [displayScore, setDisplayScore] = useState<number>(
-    initialMinScore ?? 30
+    initialMinScore ?? DEFAULT_MIN_SCORE
   );
   const initialSynced = useRef(false);
 

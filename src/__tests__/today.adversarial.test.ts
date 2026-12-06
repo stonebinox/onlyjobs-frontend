@@ -7,7 +7,7 @@
  *   B. getOddsLine future dates (must read as today, never as old)
  *   C. getOddsLine bad inputs (null, undefined, "", whitespace, garbage)
  *   D. isSafeUrl (http/https → true; everything else → false)
- *   E. resolveMinScore (0 must survive the falsy || bug; undefined → 30)
+ *   E. resolveMinScore (0 must survive the falsy || bug; undefined → 60)
  *   F. filterMatches (mutation, ordering, middle removal, double-count)
  *   G. Combined: filter then external cap to five
  */
@@ -330,7 +330,7 @@ describe('resolveMinScore', () => {
 
   describe('E. undefined → default 30', () => {
     it('undefined → 30 [contract: undefined is the only case that gets the default]', () => {
-      expect(resolveMinScore(undefined)).toBe(30);
+      expect(resolveMinScore(undefined)).toBe(60);
     });
   });
 });

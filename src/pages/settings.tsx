@@ -50,6 +50,7 @@ import { useRouter } from "next/router";
 import Guide from "@/components/Guide/Guide";
 import { settingsGuideConfig } from "@/config/guides/settingsGuide";
 import { useGuide } from "@/contexts/GuideContext";
+import { DEFAULT_MIN_SCORE } from "@/config/matching";
 
 const SettingsPage = () => {
   // State for form fields
@@ -249,7 +250,7 @@ const SettingsPage = () => {
         remoteOnly: false,
         minSalary: 0,
         industries: [],
-        minScore: 30,
+        minScore: DEFAULT_MIN_SCORE,
         matchingEnabled: true,
       };
       const nextPrefs = {
@@ -466,7 +467,7 @@ const SettingsPage = () => {
 
     setEmail(user.email);
     setCurrentLocation(user.currentLocation || "");
-    setMatchScore(user.preferences?.minScore || 0);
+    setMatchScore(user.preferences?.minScore ?? DEFAULT_MIN_SCORE);
     setRemoteOnly(user.preferences?.remoteOnly || false);
     setMinSalary(user.preferences?.minSalary || 0);
     setJobTypes((user.preferences?.jobTypes || []).join(", "));
@@ -626,7 +627,7 @@ const SettingsPage = () => {
                   <Slider
                     isDisabled={scoreLoading}
                     aria-label="match-score-slider"
-                    defaultValue={matchScore}
+                    value={matchScore}
                     min={30}
                     max={100}
                     step={5}

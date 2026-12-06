@@ -112,7 +112,7 @@ describe("resolveMinScore", () => {
   });
 
   it("uses 30 when undefined", () => {
-    expect(resolveMinScore(undefined)).toBe(30);
+    expect(resolveMinScore(undefined)).toBe(60);
   });
 
   it("passes arbitrary values through unchanged", () => {
