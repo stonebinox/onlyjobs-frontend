@@ -4,9 +4,14 @@ import {
   AccordionIcon,
   AccordionItem,
   AccordionPanel,
+  Alert,
+  AlertDescription,
+  AlertIcon,
   Box,
   Button,
   Flex,
+  FormControl,
+  FormLabel,
   Heading,
   HStack,
   IconButton,
@@ -35,6 +40,7 @@ interface QnAItem {
   answer: string;
   createdAt: string;
   updatedAt: string;
+  unseenContent?: boolean;
 }
 
 export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
@@ -48,6 +54,15 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
   const [customInstructions, setCustomInstructions] = useState<string>("");
   const [showCustomInstructions, setShowCustomInstructions] =
     useState<boolean>(false);
+  // Set when a question points at content the generator can't open. `blocked`
+  // drives the notice; the notes box stays so a later regenerate reuses them.
+  const [unseen, setUnseen] = useState<{
+    question: string;
+    reference: string;
+    blocked: boolean;
+  } | null>(null);
+  const [unseenContentNotes, setUnseenContentNotes] = useState<string>("");
+  const unseenNotesRef = useRef<HTMLTextAreaElement>(null);
   const { createAnswer, getMatchQnAHistory } = createApiClient();
   const answerRef = useRef<HTMLDivElement>(null);
   const pendingScrollRef = useRef<boolean>(false);
@@ -67,7 +82,15 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
     setCurrentQuestion(null);
     setQuestion("");
     setCustomInstructions("");
+    setUnseen(null);
+    setUnseenContentNotes("");
   }, [jobResultId]);
+
+  useEffect(() => {
+    if (unseen?.blocked && !loading && !regenerating) {
+      unseenNotesRef.current?.focus();
+    }
+  }, [unseen, loading, regenerating]);
 
   // Fetch Q&A history when component loads or jobResultId changes
   useEffect(() => {
@@ -102,6 +125,26 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
     }
   };
 
+  // Notes only apply to the question they were written for
+  const notesFor = (questionText: string) =>
+    unseen?.question === questionText
+      ? unseenContentNotes.trim() || undefined
+      : undefined;
+
+  const showUnseen = (questionText: string, reference: string) => {
+    if (unseen?.question !== questionText) setUnseenContentNotes("");
+    setUnseen({ question: questionText, reference, blocked: true });
+  };
+
+  const settleUnseen = (questionText: string) => {
+    if (unseen?.question === questionText) {
+      setUnseen({ ...unseen, blocked: false });
+    } else {
+      setUnseen(null);
+      setUnseenContentNotes("");
+    }
+  };
+
   const handleGenerateAnswer = async () => {
     if (question.trim() === "") return;
 
@@ -109,9 +152,18 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
     const instructions = customInstructions.trim() || undefined;
     try {
       setLoading(true);
-      const response = await createAnswer(questionText, jobResultId, instructions);
+      const response = await createAnswer(
+        questionText,
+        jobResultId,
+        instructions,
+        undefined,
+        notesFor(questionText)
+      );
 
-      if (response?.success && response?.answer) {
+      if (response?.code === "UNSEEN_CONTENT") {
+        showUnseen(questionText, response.reference);
+      } else if (response?.success && response?.answer) {
+        settleUnseen(questionText);
         pendingScrollRef.current = true;
         setGeneratedAnswer(response.answer);
         setCurrentQuestion(questionText);
@@ -138,10 +190,14 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
         currentQuestion,
         jobResultId,
         instructions,
-        true
+        true,
+        notesFor(currentQuestion)
       );
 
-      if (response?.success && response?.answer) {
+      if (response?.code === "UNSEEN_CONTENT") {
+        showUnseen(currentQuestion, response.reference);
+      } else if (response?.success && response?.answer) {
+        settleUnseen(currentQuestion);
         pendingScrollRef.current = true;
         setGeneratedAnswer(response.answer);
         await refreshHistory();
@@ -154,6 +210,9 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
       setRegenerating(false);
     }
   };
+
+  // The answer on screen belongs to the question that was just refused
+  const answerBlocked = !!unseen?.blocked && unseen.question === currentQuestion;
 
   return (
     <VStack gap={4} mb={6} alignItems="flex-start">
@@ -253,6 +312,23 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
                           {item.answer}
                         </Text>
                       </Box>
+                      {item.unseenContent && (
+                        <Alert
+                          status="warning"
+                          borderRadius="md"
+                          py={2}
+                          px={3}
+                          alignItems="flex-start"
+                          data-testid="qa-history-unseen-caution"
+                        >
+                          <AlertIcon boxSize={4} mr={2} />
+                          <AlertDescription fontSize="xs">
+                            This question points to content the assistant
+                            couldn&apos;t open. Check this answer against it
+                            before you submit.
+                          </AlertDescription>
+                        </Alert>
+                      )}
                     </VStack>
                   </AccordionPanel>
                 </AccordionItem>
@@ -310,6 +386,42 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
           </Button>
         </Flex>
       </Box>
+
+      {unseen && (
+        <VStack width="100%" alignItems="flex-start" gap={2}>
+          {unseen.blocked && (
+            <Alert
+              status="warning"
+              borderRadius="md"
+              alignItems="flex-start"
+              data-testid="unseen-content-notice"
+            >
+              <AlertIcon />
+              <AlertDescription fontSize="sm" overflowWrap="anywhere" minW={0}>
+                This question asks you to look at {unseen.reference}, and I
+                can&apos;t open links, files or videos. Open it yourself, then
+                write your take below and I&apos;ll help turn it into an answer.
+                {answerBlocked &&
+                  " The answer shown was drafted without the link being read and shouldn't be submitted as-is."}
+              </AlertDescription>
+            </Alert>
+          )}
+          <FormControl>
+            <FormLabel fontSize="sm" overflowWrap="anywhere">
+              Your take on {unseen.reference}
+            </FormLabel>
+            <Textarea
+              ref={unseenNotesRef}
+              value={unseenContentNotes}
+              onChange={(e) => setUnseenContentNotes(e.target.value)}
+              maxLength={1000}
+              size="sm"
+              rows={4}
+              isDisabled={loading || regenerating}
+            />
+          </FormControl>
+        </VStack>
+      )}
 
       <VStack width="100%" alignItems="flex-start" gap={2}>
         <Button
@@ -422,7 +534,7 @@ export const GenerateAnswer = ({ jobResultId }: GenerateAnswerProps) => {
                   icon={<FaCopy />}
                   size="sm"
                   variant="outline"
-                  isDisabled={regenerating}
+                  isDisabled={regenerating || answerBlocked}
                   onClick={() => {
                     navigator.clipboard.writeText(generatedAnswer || "");
                   }}

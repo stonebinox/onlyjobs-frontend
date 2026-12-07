@@ -504,7 +504,8 @@ export const createApiClient = () => {
     question: string,
     jobResultId?: string,
     customInstructions?: string,
-    regenerate?: boolean
+    regenerate?: boolean,
+    unseenContentNotes?: string
   ) => {
     try {
       const response = await authFetch(
@@ -516,6 +517,7 @@ export const createApiClient = () => {
             jobResultId,
             customInstructions,
             regenerate,
+            unseenContentNotes,
           }),
         }
       );
