@@ -207,7 +207,10 @@ export const JobChatSection = ({ matchId, stickyComposer = false }: JobChatSecti
 
               {isSending && (
                 <Box alignSelf="flex-start" bg="gray.100" borderRadius="lg" px={3} py={2}>
-                  <Spinner size="xs" color="primary.400" />
+                  <HStack spacing={2}>
+                    <Spinner size="xs" color="primary.400" />
+                    <Text fontSize="sm" color="text.secondary">Looking through your profile...</Text>
+                  </HStack>
                 </Box>
               )}
 

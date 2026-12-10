@@ -356,7 +356,10 @@ export default function ChatWidget() {
 
                     {isLoading && (
                       <Box alignSelf="flex-start" bg="gray.100" borderRadius="lg" px={4} py={2}>
-                        <Spinner size="xs" color="primary.500" />
+                        <HStack spacing={2}>
+                          <Spinner size="xs" color="primary.500" />
+                          <Text fontSize="sm" color="text.secondary">Looking through your profile...</Text>
+                        </HStack>
                       </Box>
                     )}
 
