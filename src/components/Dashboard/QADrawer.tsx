@@ -44,7 +44,70 @@ interface QADrawerProps {
   onClose: () => void;
   onboardingMode?: boolean;
   onComplete?: () => void;
+  onAnswerSaved?: () => void;
 }
+
+const QUESTION_LOAD_ERROR = "Couldn't load a question - please try again.";
+const ANSWERS_LOAD_ERROR = "Couldn't load your answers - please try again.";
+const SAVE_ERROR = "Couldn't save your answer - please try again.";
+const EXHAUSTED_MESSAGE =
+  "You've answered everything we have. You can still edit any answer below.";
+
+type ParsedQuestion =
+  | { kind: "question"; question: Question }
+  | { kind: "exhausted" }
+  | { kind: "error"; message: string };
+
+const parseQuestionResponse = (response: unknown): ParsedQuestion => {
+  let value: unknown = response;
+
+  if (typeof value === "string") {
+    const stripped = value
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "");
+    try {
+      value = JSON.parse(stripped);
+    } catch {
+      return { kind: "error", message: QUESTION_LOAD_ERROR };
+    }
+  }
+
+  if (!value || typeof value !== "object") {
+    return { kind: "error", message: QUESTION_LOAD_ERROR };
+  }
+
+  const record = value as Record<string, unknown>;
+
+  if (typeof record.error === "string" && record.error) {
+    return { kind: "error", message: record.error };
+  }
+
+  if (record.questionId === null) {
+    return { kind: "exhausted" };
+  }
+
+  if (
+    typeof record.questionId === "string" &&
+    record.questionId &&
+    typeof record.question === "string" &&
+    record.question
+  ) {
+    return {
+      kind: "question",
+      question: { questionId: record.questionId, question: record.question },
+    };
+  }
+
+  return { kind: "error", message: QUESTION_LOAD_ERROR };
+};
+
+const errorMessageOf = (response: unknown, fallback: string): string => {
+  const record = (response ?? {}) as { error?: unknown; message?: unknown };
+  if (typeof record.error === "string" && record.error) return record.error;
+  if (typeof record.message === "string" && record.message) return record.message;
+  return fallback;
+};
 
 const pulse = keyframes`
   0%, 100% { opacity: 1; transform: scale(1); }
@@ -56,7 +119,13 @@ const recordingPulse = keyframes`
   50% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
 `;
 
-export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADrawerProps) => {
+export const QADrawer = ({
+  isOpen,
+  onClose,
+  onboardingMode,
+  onComplete,
+  onAnswerSaved,
+}: QADrawerProps) => {
   const {
     getQuestion,
     postAnswer,
@@ -80,37 +149,68 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
   const [answeredQuestions, setAnsweredQuestions] = useState<
     AnsweredQuestion[]
   >([]);
+  const [answersError, setAnswersError] = useState<string | null>(null);
+  const [questionError, setQuestionError] = useState<string | null>(null);
+  const [exhausted, setExhausted] = useState<boolean>(false);
+  const [isEditingAnswered, setIsEditingAnswered] = useState<boolean>(false);
+  const inFlightRef = useRef(false);
+
+  const answeredOnly = answeredQuestions.filter((item) => !item.skipped);
 
   const startConversationClick = async () => {
     try {
       setIsLoading(true);
       setIsTyping(false);
       setIsSpeaking(false);
-      const response = await getQuestion();
+      setQuestionError(null);
+      setExhausted(false);
+      setIsEditingAnswered(false);
+      const parsed = parseQuestionResponse(await getQuestion());
 
-      const parsedQuestion = JSON.parse(response);
-
-      if (!parsedQuestion.questionId) {
+      if (parsed.kind === "question") {
+        setCurrentQuestion(parsed.question);
+      } else {
         setCurrentQuestion(null);
-        setAnswerError("No more questions available at the moment.");
-        return;
+        if (parsed.kind === "exhausted") {
+          setExhausted(true);
+        } else {
+          setQuestionError(parsed.message);
+        }
       }
-
-      setCurrentQuestion(JSON.parse(response));
     } catch (error) {
       console.error("Error fetching question:", error);
+      setCurrentQuestion(null);
+      setQuestionError(QUESTION_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
   };
 
+  const afterSuccessfulSave = async () => {
+    const wasEdit = isEditingAnswered;
+    setCurrentQuestion(null);
+    setTextAnswer("");
+    setAudioBlob(null);
+    setIsTyping(false);
+    setIsSpeaking(false);
+    setIsEditingAnswered(false);
+    await fetchAnsweredQuestions();
+    onAnswerSaved?.();
+    if (!wasEdit) {
+      await startConversationClick();
+    }
+  };
+
   const submitTypedAnswer = async () => {
-    if (textAnswer.trim() === "" || !currentQuestion) return;
+    if (textAnswer.trim() === "" || !currentQuestion || inFlightRef.current) {
+      return;
+    }
 
     setAnswerError(null);
     const mode = "text";
 
     try {
+      inFlightRef.current = true;
       setIsLoading(true);
       const response = await postAnswer(
         textAnswer,
@@ -118,16 +218,16 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
         mode
       );
 
-      if (response.success) {
-        setCurrentQuestion(null);
-        setTextAnswer("");
-        await startConversationClick();
+      if (response?.success) {
+        await afterSuccessfulSave();
       } else {
-        setAnswerError(response.message);
+        setAnswerError(errorMessageOf(response, SAVE_ERROR));
       }
     } catch (error) {
       console.error("Error posting answer:", error);
+      setAnswerError(SAVE_ERROR);
     } finally {
+      inFlightRef.current = false;
       setIsLoading(false);
     }
   };
@@ -185,33 +285,41 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
   };
 
   const skipQuestionClick = async () => {
-    if (!currentQuestion) return;
+    if (!currentQuestion || inFlightRef.current) return;
 
     setAnswerError(null);
 
     try {
+      inFlightRef.current = true;
       setIsLoading(true);
       const response = await skipQuestion(currentQuestion.questionId);
 
-      if (response.success) {
+      if (response?.success) {
         setCurrentQuestion(null);
+        await fetchAnsweredQuestions();
+        onAnswerSaved?.();
         await startConversationClick();
       } else {
-        setAnswerError(response.message);
+        setAnswerError(errorMessageOf(response, SAVE_ERROR));
       }
     } catch (error) {
       console.error("Error skipping question:", error);
+      setAnswerError(SAVE_ERROR);
     } finally {
+      inFlightRef.current = false;
       setIsLoading(false);
     }
   };
 
   const submitAudioAnswer = async () => {
-    if (!audioBlob || !currentQuestion || isRecording) return;
+    if (!audioBlob || !currentQuestion || isRecording || inFlightRef.current) {
+      return;
+    }
 
     setAnswerError(null);
 
     try {
+      inFlightRef.current = true;
       setIsLoading(true);
 
       // Convert the Blob to a File object
@@ -225,24 +333,18 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
         currentQuestion.questionId
       );
 
-      if (uploadResponse.error) {
-        setAnswerError(uploadResponse.error);
-        return;
-      }
-
-      if (uploadResponse.success) {
-        setCurrentQuestion(null);
-        setAudioBlob(null);
-        await startConversationClick();
+      if (uploadResponse?.success) {
+        await afterSuccessfulSave();
       } else {
         setAnswerError(
-          uploadResponse.message || "Failed to process your answer"
+          errorMessageOf(uploadResponse, "Failed to process your answer")
         );
       }
     } catch (error) {
       console.error("Error submitting audio answer:", error);
       setAnswerError("Error submitting audio response.");
     } finally {
+      inFlightRef.current = false;
       setIsLoading(false);
     }
   };
@@ -250,10 +352,18 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
   const fetchAnsweredQuestions = async () => {
     try {
       setAnswersLoading(true);
+      setAnswersError(null);
       const response = await getAnsweredQuestions();
-      setAnsweredQuestions(response);
+      if (Array.isArray(response)) {
+        setAnsweredQuestions(response);
+      } else {
+        setAnsweredQuestions([]);
+        setAnswersError(ANSWERS_LOAD_ERROR);
+      }
     } catch (error) {
       console.error("Error fetching answered questions:", error);
+      setAnsweredQuestions([]);
+      setAnswersError(ANSWERS_LOAD_ERROR);
     } finally {
       setAnswersLoading(false);
     }
@@ -262,12 +372,16 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
   const changeCurrentQuestion = (
     questionId: string,
     question: string,
-    answer: string = ""
+    answer: string = "",
+    isEdit: boolean = true
   ) => {
     setCurrentQuestion({
       questionId,
       question,
     });
+    setIsEditingAnswered(isEdit);
+    setQuestionError(null);
+    setAnswerError(null);
 
     setTextAnswer(answer);
     setIsTyping(false);
@@ -300,14 +414,13 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
     setIsRecording(false);
     setAnsweredQuestions([]);
     setAnswersLoading(false);
+    setAnswersError(null);
+    setQuestionError(null);
+    setExhausted(false);
+    setIsEditingAnswered(false);
+    // inFlightRef is deliberately NOT cleared here: a pending request keeps the
+    // guard until its own finally block runs.
   };
-
-  useEffect(() => {
-    if (!currentQuestion) return;
-
-    fetchAnsweredQuestions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentQuestion]);
 
   useEffect(() => {
     if (isTyping) {
@@ -416,7 +529,21 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
           <Divider mb={6} />
 
           <Skeleton isLoaded={!isLoading} borderRadius="xl">
-            {!currentQuestion && (
+            {!currentQuestion && questionError && (
+              <Alert status="error" borderRadius="xl" mb={4}>
+                <AlertIcon />
+                <Text fontSize="sm">{questionError}</Text>
+              </Alert>
+            )}
+
+            {!currentQuestion && exhausted && (
+              <Alert status="success" borderRadius="xl" mb={4}>
+                <AlertIcon />
+                <Text fontSize="sm">{EXHAUSTED_MESSAGE}</Text>
+              </Alert>
+            )}
+
+            {!currentQuestion && !exhausted && (
               <Button
                 size="lg"
                 width="100%"
@@ -464,6 +591,13 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
                   </Text>
                 </Box>
 
+                {answerError && (
+                  <Alert status="error" borderRadius="xl">
+                    <AlertIcon />
+                    <Text fontSize="sm">{answerError}</Text>
+                  </Alert>
+                )}
+
                 {/* Mode Selection */}
                 {!isTyping && !isSpeaking && (
                   <>
@@ -499,28 +633,25 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
                         Speak
                       </Button>
                     </HStack>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      color="text.tertiary"
-                      rightIcon={<FiArrowRight />}
-                      onClick={skipQuestionClick}
-                      alignSelf="center"
-                    >
-                      Skip question
-                    </Button>
+                    {!isEditingAnswered && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        color="text.tertiary"
+                        rightIcon={<FiArrowRight />}
+                        onClick={skipQuestionClick}
+                        isDisabled={isLoading}
+                        alignSelf="center"
+                      >
+                        Skip question
+                      </Button>
+                    )}
                   </>
                 )}
 
                 {/* Typing Mode */}
                 {isTyping && (
                   <VStack spacing={4}>
-                    {answerError && (
-                      <Alert status="error" borderRadius="xl">
-                        <AlertIcon />
-                        <Text fontSize="sm">{answerError}</Text>
-                      </Alert>
-                    )}
                     <Textarea
                       placeholder="Type your answer here..."
                       size="lg"
@@ -540,6 +671,7 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
                       width="100%"
                       size="lg"
                       onClick={submitTypedAnswer}
+                      isDisabled={isLoading}
                       leftIcon={<FiSend />}
                       bg="primary.500"
                       color="white"
@@ -618,7 +750,7 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
                       size="lg"
                       onClick={submitAudioAnswer}
                       leftIcon={<FiSend />}
-                      isDisabled={audioError !== null || !audioBlob || isRecording}
+                      isDisabled={audioError !== null || !audioBlob || isRecording || isLoading}
                       bg="primary.500"
                       color="white"
                       borderRadius="xl"
@@ -655,6 +787,8 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
             <AnsweredQuestions
               answeredQuestions={answeredQuestions}
               changeCurrentQuestion={changeCurrentQuestion}
+              error={answersError}
+              onRetry={fetchAnsweredQuestions}
             />
           </Skeleton>
 
@@ -665,7 +799,7 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
             </>
           )}
 
-          {onboardingMode && answeredQuestions.length >= 1 && (
+          {onboardingMode && answeredOnly.length >= 1 && (
             <Button
               mt={6}
               width="100%"
@@ -686,7 +820,7 @@ export const QADrawer = ({ isOpen, onClose, onboardingMode, onComplete }: QADraw
             </Button>
           )}
 
-          {onboardingMode && answeredQuestions.length === 0 && (
+          {onboardingMode && answeredOnly.length === 0 && (
             <Button
               mt={4}
               width="100%"

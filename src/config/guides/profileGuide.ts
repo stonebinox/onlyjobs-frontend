@@ -2,6 +2,13 @@ import { Step } from "react-joyride";
 
 export const profileGuideSteps: Step[] = [
   {
+    target: "[data-guide='profile-qna']",
+    content:
+      "Answer questions here to help us match you better and write application answers in your voice. You can come back any time to review, edit or add answers.",
+    placement: "bottom",
+    title: "Your Q&A",
+  },
+  {
     target: "[data-guide='profile-summary']",
     content:
       "Your professional summary gives employers a quick overview of your background and skills.",

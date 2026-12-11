@@ -9,21 +9,19 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { FiMessageSquare } from "react-icons/fi";
-import { Resume } from "@/types/Resume";
-import { hasMeaningfulResume } from "@/utils/resumePredicate";
 
 interface NoQnABannerProps {
   answeredQuestionsCount?: number;
-  resume: Resume | null;
   onStartQnA: () => void;
+  onDismiss: () => void;
 }
 
 export const NoQnABanner = ({
   answeredQuestionsCount = 0,
-  resume,
   onStartQnA,
+  onDismiss,
 }: NoQnABannerProps) => {
-  if (answeredQuestionsCount > 0 || hasMeaningfulResume(resume)) {
+  if (answeredQuestionsCount > 0) {
     return null;
   }
 
@@ -55,6 +53,9 @@ export const NoQnABanner = ({
           onClick={onStartQnA}
         >
           Start Q&amp;A
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onDismiss}>
+          Dismiss
         </Button>
       </HStack>
     </Alert>

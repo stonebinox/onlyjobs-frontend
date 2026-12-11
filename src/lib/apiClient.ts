@@ -51,6 +51,15 @@ const authFetch = async (url: string, options: RequestInit = {}): Promise<Respon
   return response;
 };
 
+const readErrorMessage = async (response: Response): Promise<string | undefined> => {
+  try {
+    const body = await response.json();
+    return typeof body?.message === "string" && body.message ? body.message : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export const createApiClient = () => {
   const authenticateUser = async (email: string, password: string) => {
     try {
@@ -375,8 +384,9 @@ export const createApiClient = () => {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to fetch question");
+        const message = await readErrorMessage(response);
+        if (message === undefined) return null;
+        throw new Error(message);
       }
 
       const data = await response.json();
@@ -409,8 +419,9 @@ export const createApiClient = () => {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to post answer");
+        throw new Error(
+          (await readErrorMessage(response)) || "Failed to post answer"
+        );
       }
 
       const data = await response.json();
@@ -440,8 +451,9 @@ export const createApiClient = () => {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to upload audio");
+        throw new Error(
+          (await readErrorMessage(response)) || "Failed to upload audio"
+        );
       }
 
       const data = await response.json();
@@ -463,9 +475,9 @@ export const createApiClient = () => {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
         throw new Error(
-          errorData.message || "Failed to fetch answered questions"
+          (await readErrorMessage(response)) ||
+            "Failed to fetch answered questions"
         );
       }
 
@@ -489,8 +501,9 @@ export const createApiClient = () => {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to skip question");
+        throw new Error(
+          (await readErrorMessage(response)) || "Failed to skip question"
+        );
       }
 
       return await response.json();

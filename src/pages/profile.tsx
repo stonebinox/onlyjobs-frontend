@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/router";
+import { useSearchParams } from "next/navigation";
 import {
   Box,
   Flex,
@@ -73,6 +75,7 @@ import EditPersonalInfoModal from "../components/Profile/EditPersonalInfoModal";
 import { parseSkill } from "@/utils/skillUtils";
 import { setUserPersonProperties } from "@/utils/analytics";
 import Guide from "@/components/Guide/Guide";
+import { QADrawer } from "@/components/Dashboard/QADrawer";
 import { profileGuideConfig } from "@/config/guides/profileGuide";
 import {
   DndContext,
@@ -118,6 +121,10 @@ const ProfilePage = () => {
   const cardBg = useColorModeValue("white", "gray.700");
   const textColor = useColorModeValue("gray.600", "gray.300");
   const toast = useToast();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const qnaDrawer = useDisclosure();
+  const qnaOpenRequested = searchParams?.get("qna") === "open";
 
   // Modal states
   const summaryModal = useDisclosure();
@@ -153,6 +160,28 @@ const ProfilePage = () => {
     fetchUserProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!qnaOpenRequested) return;
+    qnaDrawer.onOpen();
+    router.replace("/profile", undefined, { shallow: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qnaOpenRequested]);
+
+  const refreshAnsweredCount = async () => {
+    const response = await getUserProfile();
+    if (response && !("error" in response)) {
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              answeredQuestionsCount: response.answeredQuestionsCount,
+              skippedQuestionsCount: response.skippedQuestionsCount,
+            }
+          : prev
+      );
+    }
+  };
 
   const fetchUserProfile = async () => {
     try {
@@ -729,6 +758,44 @@ const ProfilePage = () => {
             </CardBody>
           </Card>
 
+          {/* Q&A Card */}
+          <Card bg={cardBg} shadow="md" id="qna" data-guide="profile-qna">
+            <CardBody>
+              <Heading as="h2" size="md" mb={2}>
+                Your Q&amp;A
+              </Heading>
+              <Text color={textColor} mb={4}>
+                {(user?.answeredQuestionsCount ?? 0) === 0
+                  ? "Answers help us match you better and write application answers in your voice."
+                  : (user?.skippedQuestionsCount ?? 0) > 0
+                  ? `${user?.answeredQuestionsCount} answered, ${user?.skippedQuestionsCount} skipped`
+                  : `${user?.answeredQuestionsCount} answered`}
+              </Text>
+              {(user?.answeredQuestionsCount ?? 0) === 0 &&
+                (user?.skippedQuestionsCount ?? 0) > 0 && (
+                  <Text color={textColor} mb={4}>
+                    {`${user?.skippedQuestionsCount} skipped`}
+                  </Text>
+                )}
+              <HStack spacing={3} flexWrap="wrap">
+                {(user?.answeredQuestionsCount ?? 0) === 0 ? (
+                  <Button colorScheme="blue" onClick={qnaDrawer.onOpen}>
+                    Answer questions
+                  </Button>
+                ) : (
+                  <>
+                    <Button colorScheme="blue" onClick={qnaDrawer.onOpen}>
+                      View and edit answers
+                    </Button>
+                    <Button variant="outline" onClick={qnaDrawer.onOpen}>
+                      Answer more
+                    </Button>
+                  </>
+                )}
+              </HStack>
+            </CardBody>
+          </Card>
+
           {/* Resume Summary Card */}
           <Card bg={cardBg} shadow="md" data-guide="profile-summary">
             <CardBody>
@@ -1080,6 +1147,12 @@ const ProfilePage = () => {
           </ModalFooter>
         </ModalContent>
       </Modal>
+
+      <QADrawer
+        isOpen={qnaDrawer.isOpen}
+        onClose={qnaDrawer.onClose}
+        onAnswerSaved={refreshAnsweredCount}
+      />
       </DashboardLayout>
     </>
   );

@@ -25,6 +25,7 @@ import { ResumeRequiredBanner } from "@/components/Dashboard/ResumeRequiredBanne
 import { JobChatSection } from "@/components/Dashboard/JobChatSection";
 import { JobQuestionsDrawer } from "@/components/Dashboard/JobQuestionsDrawer";
 import { LocationPromptBanner } from "@/components/Dashboard/LocationPromptBanner";
+import { NoQnABanner } from "@/components/Dashboard/NoQnABanner";
 import { OutOfCreditPreview } from "@/components/Dashboard/OutOfCreditPreview";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
 import { SEO } from "@/components/SEO";
@@ -59,6 +60,7 @@ const formatHeaderDate = (): string => {
 };
 
 const BRIEF_SIZE = 5;
+const QNA_BANNER_DISMISSED_KEY = "onlyjobs_qna_banner_dismissed";
 
 const TodayPage = () => {
   const [allFiltered, setAllFiltered] = useState<JobResult[]>([]);
@@ -92,6 +94,22 @@ const TodayPage = () => {
 
   const auth = useAuth();
   const router = useRouter();
+  const [qnaBannerDismissed, setQnaBannerDismissed] = useState(true);
+
+  const qnaBannerKey = user?.id
+    ? `${QNA_BANNER_DISMISSED_KEY}:${user.id}`
+    : null;
+
+  useEffect(() => {
+    setQnaBannerDismissed(
+      qnaBannerKey ? localStorage.getItem(qnaBannerKey) === "1" : true
+    );
+  }, [qnaBannerKey]);
+
+  const dismissQnaBanner = () => {
+    if (qnaBannerKey) localStorage.setItem(qnaBannerKey, "1");
+    setQnaBannerDismissed(true);
+  };
   const searchParams = useSearchParams();
   const toast = useToast();
   const reduceMotion = useReducedMotion();
@@ -729,6 +747,14 @@ const TodayPage = () => {
                 />
               )}
 
+              {!loading && user?.answeredQuestionsCount === 0 && !qnaBannerDismissed && (
+                <NoQnABanner
+                  answeredQuestionsCount={user.answeredQuestionsCount}
+                  onStartQnA={() => router.push("/profile?qna=open")}
+                  onDismiss={dismissQnaBanner}
+                />
+              )}
+
               {/* Location prompt — shown when user has no currentLocation */}
               {!loading && user && !user.currentLocation && (
                 <LocationPromptBanner
@@ -827,9 +853,20 @@ const TodayPage = () => {
                     width="100%"
                   >
                     <Text color="text.secondary" mb={3}>
-                      No new matches right now. Make sure your CV and Q&amp;A are
-                      up to date — the better your profile, the more the system
-                      has to work with.
+                      No new matches right now. Make sure your CV and{" "}
+                      <NextLink href="/profile?qna=open">
+                        <Text
+                          as="span"
+                          color="primary.600"
+                          fontWeight="medium"
+                          cursor="pointer"
+                          _hover={{ textDecoration: "underline" }}
+                        >
+                          Q&amp;A
+                        </Text>
+                      </NextLink>{" "}
+                      are up to date — the better your profile, the more the
+                      system has to work with.
                     </Text>
                     <NextLink href="/browse">
                       <Text

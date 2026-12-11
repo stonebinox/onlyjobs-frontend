@@ -4,4 +4,6 @@ export type AnsweredQuestion = {
   id: string;
   mode: "text" | "voice";
   question: string;
+  skipped?: boolean;
+  stale?: boolean;
 };

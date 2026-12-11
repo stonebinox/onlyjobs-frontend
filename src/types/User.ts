@@ -20,5 +20,6 @@ export type User = {
   preferences: Preferences | null;
   isVerified?: boolean;
   answeredQuestionsCount?: number;
+  skippedQuestionsCount?: number;
   socialLinks?: SocialLinks;
 };

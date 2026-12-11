@@ -1,5 +1,7 @@
 import React, { Fragment } from "react";
 import {
+  Alert,
+  AlertIcon,
   Accordion,
   AccordionItem,
   AccordionButton,
@@ -21,15 +23,39 @@ interface AnsweredQuestionsProps {
   changeCurrentQuestion: (
     questionId: string,
     question: string,
-    answer: string
+    answer: string,
+    isEdit?: boolean
   ) => void;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export const AnsweredQuestions = ({
   answeredQuestions,
   changeCurrentQuestion,
+  error,
+  onRetry,
 }: AnsweredQuestionsProps) => {
-  if (answeredQuestions.length === 0) {
+  if (error) {
+    return (
+      <Alert status="error" borderRadius="xl" mt={4}>
+        <AlertIcon />
+        <Text fontSize="sm" flex="1">
+          {error}
+        </Text>
+        {onRetry && (
+          <Button size="sm" onClick={onRetry}>
+            Retry
+          </Button>
+        )}
+      </Alert>
+    );
+  }
+
+  const answered = answeredQuestions.filter((item) => !item.skipped);
+  const skipped = answeredQuestions.filter((item) => item.skipped);
+
+  if (answered.length === 0 && skipped.length === 0) {
     return (
       <Box py={4} textAlign="center" mt={4}>
         <Heading size="md" mb={2}>
@@ -58,12 +84,14 @@ export const AnsweredQuestions = ({
   return (
     <VStack spacing={4} align="stretch" mt={4}>
       <Heading size="md">Your Previous Answers</Heading>
-      <Text size="md" color="gray.700">
-        Here are the questions you have answered so far. Click on any question
-        to edit your answer.
-      </Text>
+      {answered.length > 0 && (
+        <Text size="md" color="gray.700">
+          Here are the questions you have answered so far. Click on any
+          question to edit your answer.
+        </Text>
+      )}
       <Accordion allowMultiple defaultIndex={[]}>
-        {answeredQuestions.map((item) => (
+        {answered.map((item) => (
           <AccordionItem
             key={item.id}
             borderWidth="1px"
@@ -76,6 +104,11 @@ export const AnsweredQuestions = ({
                   {item.question}
                 </Box>
                 <HStack spacing={2} mr={2}>
+                  {item.stale && (
+                    <Badge colorScheme="orange" variant="subtle">
+                      Older question
+                    </Badge>
+                  )}
                   <Badge
                     colorScheme={item.mode === "text" ? "blue" : "blue"}
                     variant="subtle"
@@ -119,6 +152,43 @@ export const AnsweredQuestions = ({
           </AccordionItem>
         ))}
       </Accordion>
+      {skipped.length > 0 && (
+        <VStack spacing={2} align="stretch">
+          <Heading size="sm">Skipped questions</Heading>
+          {skipped.map((item) => (
+            <HStack
+              key={item.id}
+              borderWidth="1px"
+              borderRadius="md"
+              p={3}
+              justify="space-between"
+              spacing={3}
+            >
+              <Box flex="1" fontWeight="medium">
+                {item.question}
+              </Box>
+              {item.stale && (
+                <Badge colorScheme="orange" variant="subtle">
+                  Older question
+                </Badge>
+              )}
+              <Badge colorScheme="gray" variant="subtle">
+                Skipped
+              </Badge>
+              <Button
+                size="sm"
+                variant="outline"
+                colorScheme="blue"
+                onClick={() =>
+                  changeCurrentQuestion(item.id, item.question, "", false)
+                }
+              >
+                Answer now
+              </Button>
+            </HStack>
+          ))}
+        </VStack>
+      )}
     </VStack>
   );
 };
