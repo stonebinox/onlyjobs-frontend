@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import { TopNav } from "./TopNav";
 import { SidebarContent } from "./SidebarContent";
 import { Footer } from "@/components/Footer";
+import { UnverifiedEmailBanner } from "@/components/Dashboard/UnverifiedEmailBanner";
 
 const ChatWidget = dynamic(() => import("@/components/Chat/ChatWidget"), { ssr: false });
 
@@ -46,6 +47,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         pb={{ base: 12, md: 10 }}
         overflow="hidden"
       >
+        <UnverifiedEmailBanner />
         {children}
       </Box>
       <Footer minimal />

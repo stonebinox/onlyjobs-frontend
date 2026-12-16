@@ -13,7 +13,6 @@ import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { EmailVerificationBanner } from "@/components/Dashboard/EmailVerificationBanner";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
 import { SEO } from "@/components/SEO";
 import { CountrySelect } from "@/components/common/CountrySelect";
@@ -331,11 +330,6 @@ const OnboardingPage = () => {
         ) : (
           <Container maxW="container.md" py={{ base: 8, md: 12 }}>
             <VStack spacing={8} align="stretch">
-              <EmailVerificationBanner
-                isVerified={!!user?.isVerified}
-                email={user?.email}
-              />
-
               <Box>
                 <Heading size="lg" fontFamily="heading" mb={2}>
                   Get started

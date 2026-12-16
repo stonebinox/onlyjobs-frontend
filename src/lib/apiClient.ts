@@ -715,7 +715,7 @@ export const createApiClient = () => {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to resend verification email");
+        throw new Error(errorData.message || errorData.error || "Failed to resend verification email");
       }
 
       return await response.json();

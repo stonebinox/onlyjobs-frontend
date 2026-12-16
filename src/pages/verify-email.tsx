@@ -26,17 +26,57 @@ const VERIFY_TIMEOUT_MS = 15_000;
 
 const VerifyEmailPage = () => {
   const router = useRouter();
-  const { verifyEmailChange, verifyInitialEmail, getUserProfile } = createApiClient();
+  const { verifyEmailChange, verifyInitialEmail, getUserProfile, resendVerificationEmail } =
+    createApiClient();
   const [status, setStatus] = useState<"loading" | "pending" | "success" | "error">(
     "loading"
   );
   const [message, setMessage] = useState<string>("");
   const [isEmailChange, setIsEmailChange] = useState<boolean>(false);
+  // Resolved on every error path; null keeps the generic error state
+  const [recovery, setRecovery] = useState<
+    "checking" | "signed-out" | "verified" | "unverified" | null
+  >(null);
+  const [isResending, setIsResending] = useState(false);
+  const [resendResult, setResendResult] = useState<string>("");
   const cardBg = useColorModeValue("white", "gray.800");
   const textColor = useColorModeValue("gray.700", "gray.200");
   const bgColor = useColorModeValue("gray.50", "gray.900");
 
   const hasRun = useRef(false);
+
+  const hasSession = () => {
+    try {
+      return !!localStorage.getItem("onlyjobs_token");
+    } catch {
+      return false;
+    }
+  };
+
+  const resolveRecovery = async () => {
+    if (!hasSession()) {
+      setRecovery("signed-out");
+      return;
+    }
+    setRecovery("checking");
+    try {
+      const profile = await getUserProfile();
+      if (profile && !("error" in profile)) {
+        setRecovery(profile.isVerified ? "verified" : "unverified");
+        return;
+      }
+    } catch {
+      // fall through
+    }
+    // A 401 clears the stored token, which means the visitor is signed out
+    setRecovery(hasSession() ? null : "signed-out");
+  };
+
+  const showError = (errorMessage: string) => {
+    setStatus("error");
+    setMessage(errorMessage);
+    void resolveRecovery();
+  };
 
   useEffect(() => {
     if (hasRun.current) return;
@@ -45,16 +85,20 @@ const VerifyEmailPage = () => {
     const token = new URLSearchParams(window.location.search).get("token");
 
     if (!token) {
-      setStatus("error");
-      setMessage("Verification token is missing from the URL.");
+      showError("Verification token is missing from the URL.");
       return;
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), VERIFY_TIMEOUT_MS);
-
     const TIMEOUT_MSG =
       "Verification timed out — the link may be invalid or the server is slow. Please try again or request a new verification link.";
+
+    // A pending call may never settle, so the timer itself shows the error;
+    // once aborted, any late settlement is ignored.
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+      showError(TIMEOUT_MSG);
+    }, VERIFY_TIMEOUT_MS);
 
     const doVerify = async () => {
       setStatus("pending");
@@ -63,12 +107,7 @@ const VerifyEmailPage = () => {
       try {
         const initialResponse = await verifyInitialEmail(token, controller.signal);
 
-        if (controller.signal.aborted) {
-          clearTimeout(timeoutId);
-          setStatus("error");
-          setMessage(TIMEOUT_MSG);
-          return;
-        }
+        if (controller.signal.aborted) return;
 
         if (!initialResponse.error) {
           clearTimeout(timeoutId);
@@ -91,15 +130,10 @@ const VerifyEmailPage = () => {
         const changeResponse = await verifyEmailChange(token, controller.signal);
         clearTimeout(timeoutId);
 
-        if (controller.signal.aborted) {
-          setStatus("error");
-          setMessage(TIMEOUT_MSG);
-          return;
-        }
+        if (controller.signal.aborted) return;
 
         if (changeResponse.error) {
-          setStatus("error");
-          setMessage(changeResponse.error);
+          showError(changeResponse.error);
         } else {
           setStatus("success");
           setMessage("Your email has been updated successfully. Please sign in with your new email.");
@@ -107,9 +141,9 @@ const VerifyEmailPage = () => {
         }
       } catch (err: unknown) {
         clearTimeout(timeoutId);
+        if (controller.signal.aborted) return;
         void err;
-        setStatus("error");
-        setMessage("An unexpected error occurred during verification. Please try again or request a new verification link.");
+        showError("An unexpected error occurred during verification. Please try again or request a new verification link.");
       }
     };
 
@@ -118,7 +152,31 @@ const VerifyEmailPage = () => {
   }, []);
 
   const handleGoToLogin = () => {
+    if (recovery === "signed-out") {
+      try {
+        sessionStorage.setItem("onlyjobs_returnTo", "/today");
+      } catch {
+        // the query param below is enough
+      }
+      router.push(`/?returnTo=${encodeURIComponent("/today")}`);
+      return;
+    }
     router.push("/");
+  };
+
+  const handleResend = async () => {
+    setIsResending(true);
+    setResendResult("");
+    try {
+      const response = await resendVerificationEmail();
+      setResendResult(
+        response.error || response.message || "Verification email sent. Please check your inbox."
+      );
+    } catch {
+      setResendResult("Failed to resend verification email. Please try again later.");
+    } finally {
+      setIsResending(false);
+    }
   };
 
   return (
@@ -188,13 +246,46 @@ const VerifyEmailPage = () => {
                     <Box color="red.500">
                       <FiXCircle size={48} />
                     </Box>
-                    <Text color={textColor}>{message}</Text>
-                    <Text fontSize="sm" color="gray.500">
-                      The link may have expired or already been used. You can request a new verification email from your dashboard after signing in.
-                    </Text>
-                    <Button colorScheme="blue" onClick={handleGoToLogin}>
-                      Go to Login
-                    </Button>
+                    {recovery === "verified" ? (
+                      <>
+                        <Text color={textColor}>
+                          Your email is already verified. If you were changing your email address, this link is no longer valid - request a new change in Settings.
+                        </Text>
+                        <Button colorScheme="blue" onClick={() => router.push("/settings")}>
+                          Go to Settings
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Text color={textColor}>{message}</Text>
+                        {recovery === "checking" ? (
+                          <Spinner size="md" color="blue.500" />
+                        ) : recovery === "unverified" ? (
+                          <>
+                            <Text fontSize="sm" color="gray.500">
+                              The link may have expired or already been used. We can email you a new one.
+                            </Text>
+                            <Button colorScheme="blue" onClick={handleResend} isLoading={isResending}>
+                              Send me a new link
+                            </Button>
+                            {resendResult && (
+                              <Text fontSize="sm" color={textColor} role="status">
+                                {resendResult}
+                              </Text>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <Text fontSize="sm" color="gray.500">
+                              The link may have expired or already been used. You can request a new verification email after signing in.
+                            </Text>
+                            <Button colorScheme="blue" onClick={handleGoToLogin}>
+                              Go to Login
+                            </Button>
+                          </>
+                        )}
+                      </>
+                    )}
                   </>
                 )}
               </VStack>

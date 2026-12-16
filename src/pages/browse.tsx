@@ -113,18 +113,9 @@ const BrowsePage = () => {
                   <Text color="text.secondary" mb={3}>
                     Verify your email to browse jobs.
                   </Text>
-                  <NextLink href="/settings">
-                    <Text
-                      as="span"
-                      color="primary.600"
-                      fontWeight="medium"
-                      fontSize="sm"
-                      cursor="pointer"
-                      _hover={{ textDecoration: "underline" }}
-                    >
-                      Go to settings to resend verification →
-                    </Text>
-                  </NextLink>
+                  <Text color="text.secondary" fontSize="sm">
+                    Didn&apos;t get the email? Use the Resend Link button in the banner at the top of this page.
+                  </Text>
                 </Box>
               ) : (
                 <>

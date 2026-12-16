@@ -93,7 +93,11 @@ export const EmailVerificationBanner = ({
               <Text as="span">
                 Check your inbox for a verification link.
               </Text>
-            )}
+            )}{" "}
+            <Text as="span">
+              It can take a minute to arrive, so check your spam or Promotions
+              folder too. Verification emails from the last 24 hours still work.
+            </Text>
           </Text>
         </AlertDescription>
       </Box>
